@@ -247,6 +247,8 @@ button.danger{background:var(--card);color:var(--red);border-color:var(--red)}
 .gal-strip img.on{border-color:var(--blue)}
 .gal-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .gal-btns>*{flex:1;text-align:center}
+.gal-saveall{margin-top:10px}
+.gal-saveall button{width:100%}
 .gal-hint{color:var(--muted);font-size:13px;margin:8px 0 0;line-height:1.6}
 .img-viewer{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:120;display:flex;flex-direction:column;padding:14px;padding-bottom:max(env(safe-area-inset-bottom,0px),14px)}
 .img-viewer.hidden{display:none}
@@ -1056,7 +1058,8 @@ function renderDetailGallery(){
   }
   html+='<div class="gal-btns"><button type="button" class="ghost" id="galView">查看大图</button>'
     +'<a class="btnlink" id="galSave" href="'+esc(cur)+'" target="_blank" rel="noopener">保存图片</a></div>'
-    +'<p class="gal-hint">保存图片：点「保存图片」打开原图，长按图片选「存储图像」就能存到相册；在这张图上长按也可以直接存。</p>';
+    +'<div class="gal-saveall"><button type="button" id="galSaveAll">保存全部主图到相册（'+detailImages.length+' 张）</button></div>'
+    +'<p class="gal-hint">存全部主图到相册：点「保存全部主图到相册」，等它准备好会弹出手机的菜单，选「存储图像」，全部主图原图就一次存进相册了（不是存到文件里）。只存一张：点「保存图片」打开原图，长按图片选「存储图像」；在这张图上长按也可以直接存。</p>';
   box.innerHTML=html;
   var mainImg=$("galMainImg");
   mainImg.onerror=function(){box.innerHTML=""};
@@ -1065,6 +1068,7 @@ function renderDetailGallery(){
     t.onclick=function(){setDetailImage(Number(t.getAttribute("data-gal-thumb")))};
   });
   $("galView").onclick=function(){openImageViewer(detailImgIdx)};
+  $("galSaveAll").onclick=function(){saveAllMainImages(this)};
   var sx=null;
   var gm=$("galMain");
   gm.addEventListener("touchstart",function(e){sx=e.touches&&e.touches[0]?e.touches[0].clientX:null},{passive:true});
@@ -1085,6 +1089,79 @@ function setDetailImage(i){
   var save=$("galSave"); if(save)save.href=u;
   Array.prototype.forEach.call(document.querySelectorAll("[data-gal-thumb]"),function(t){
     t.classList.toggle("on",Number(t.getAttribute("data-gal-thumb"))===detailImgIdx);
+  });
+}
+/* 保存全部主图到相册：把全部主图原图（image_url + image_urls 全部）fetch 下来转成图片文件，
+   优先走系统分享菜单 navigator.share({files})——iPhone 上选「存储图像」一次全部存进相册；
+   不支持分享文件时才逐张下载；fetch 失败时打开原图链接让用户长按保存，并如实提示 */
+var savingAllImages=false;
+function saveAllMainImages(btn){
+  if(savingAllImages||!detailImages.length)return;
+  savingAllImages=true;
+  var origText=btn.textContent;
+  btn.disabled=true;
+  btn.textContent="正在准备图片…";
+  function finish(msg){
+    savingAllImages=false;
+    btn.disabled=false;
+    btn.textContent=origText;
+    if(msg)toast(msg);
+  }
+  var urls=detailImages.slice();
+  var jobs=urls.map(function(u,i){
+    return fetch(u).then(function(r){
+      if(!r.ok)throw new Error("http "+r.status);
+      return r.blob();
+    }).then(function(blob){
+      if(!blob||blob.size===0||(blob.type&&blob.type.indexOf("image")!==0))throw new Error("not image");
+      var ext="jpg";
+      if(blob.type.indexOf("png")>=0)ext="png";
+      else if(blob.type.indexOf("webp")>=0)ext="webp";
+      else if(blob.type.indexOf("gif")>=0)ext="gif";
+      return new File([blob],"主图"+(i+1)+"."+ext,{type:blob.type||"image/jpeg"});
+    }).catch(function(){return null});
+  });
+  Promise.all(jobs).then(function(files){
+    var okFiles=files.filter(function(f){return !!f});
+    var failed=urls.length-okFiles.length;
+    if(!okFiles.length){
+      urls.forEach(function(u){window.open(u,"_blank","noopener")});
+      finish("图片没能直接存下来，已打开原图，请长按图片选「存储图像」存到相册。");
+      return;
+    }
+    function afterDeliver(){
+      if(failed>0)finish("已准备好 "+okFiles.length+" 张，另有 "+failed+" 张没下下来，可以点开那张图长按保存。");
+      else finish("");
+    }
+    function downloadEach(){
+      okFiles.forEach(function(f,i){
+        setTimeout(function(){
+          var objUrl=URL.createObjectURL(f);
+          var a=document.createElement("a");
+          a.href=objUrl; a.download=f.name;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function(){URL.revokeObjectURL(objUrl); if(a.parentNode)a.parentNode.removeChild(a)},4000);
+        },i*400);
+      });
+      afterDeliver();
+    }
+    if(window.File&&navigator.canShare&&navigator.share){
+      var shareData={files:okFiles};
+      var can=false;
+      try{can=navigator.canShare(shareData)}catch(e){can=false}
+      if(can){
+        navigator.share(shareData).then(function(){afterDeliver()}).catch(function(err){
+          if(err&&err.name==="AbortError"){finish("")}
+          else downloadEach();
+        });
+        return;
+      }
+    }
+    downloadEach();
+  }).catch(function(){
+    urls.forEach(function(u){window.open(u,"_blank","noopener")});
+    finish("图片没能直接存下来，已打开原图，请长按图片选「存储图像」存到相册。");
   });
 }
 /* 大图查看：点开才加载原图，不预加载；不拦截长按菜单，长按即可存图 */
