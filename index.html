@@ -267,7 +267,7 @@ button.danger{background:var(--card);color:var(--red);border-color:var(--red)}
         <button class="stat" data-q="off"><b class="a" id="statOff">—</b><span>下架 / 无货</span></button>
         <button class="stat" data-q="keymiss"><b class="a" id="statKeyMiss">—</b><span>缺关键字段</span></button>
       </div>
-      <p class="muted" style="margin:-4px 0 0;font-size:13px">链接状态没填的按在架算；缺关键字段指缺链接、缺69码或缺代发价。点卡片只看这一类。非京东的链接会按平台打标签（天猫 / 淘宝 / 苏宁 / 其他平台），下面的「天猫链接」「淘宝链接」「苏宁链接」「其他平台链接」按钮可以只看某一类。有些链接存进来时没带 https:// 开头，页面会自动补上再打开；链接那一栏填的不是完整网址的（一串数字、半截域名、说明文字之类），会直接标红色的「链接无效」，也不显示打开链接，点进商品把链接改成完整网址就能打开。</p>
+      <p class="muted" style="margin:-4px 0 0;font-size:13px">链接状态没填的按在架算；缺关键字段指缺链接、缺69码或缺代发价。点卡片只看这一类。非京东的链接会按平台打标签（天猫 / 淘宝 / 苏宁 / 其他平台），下面的「京东链接」「天猫链接」「淘宝链接」「苏宁链接」「其他平台链接」按钮可以只看某一类。有些链接存进来时没带 https:// 开头，页面会自动补上再打开；链接那一栏填的不是完整网址的（一串数字、半截域名、说明文字之类），会直接标红色的「链接无效」，也不显示打开链接，点进商品把链接改成完整网址就能打开。</p>
 
       <div class="card">
         <div class="row">
@@ -286,6 +286,7 @@ button.danger{background:var(--card);color:var(--red);border-color:var(--red)}
           <button class="chip" data-q="onsale">在架<span class="n" data-cnt="onsale">—</span></button>
           <button class="chip" data-q="offdown">下架<span class="n" data-cnt="offdown">—</span></button>
           <button class="chip" data-q="outstock">无货<span class="n" data-cnt="outstock">—</span></button>
+          <button class="chip" data-q="jd">京东链接<span class="n" data-cnt="jd">—</span></button>
           <button class="chip" data-q="tmall">天猫链接<span class="n" data-cnt="tmall">—</span></button>
           <button class="chip" data-q="taobao">淘宝链接<span class="n" data-cnt="taobao">—</span></button>
           <button class="chip" data-q="suning">苏宁链接<span class="n" data-cnt="suning">—</span></button>
@@ -623,7 +624,7 @@ var ONSALE_Q="&"+onSaleOrParam();
 var LISTABLE_URL_Q="&product_url=not.is.null"+ONSALE_Q;
 var OFF_URL_Q="&or=("+OFF_WORDS.map(function(w){return "link_status.ilike."+encodeURIComponent("*"+w+"*")}).join(",")+")";
 var KEYMISS_URL_Q="&or=(product_url.is.null,barcode.is.null,daifa_price.is.null)";
-var QUICK_LABELS={"":"全部","listable":"有链接且在架","keymiss":"缺关键字段（缺链接/69码/代发价）","nolink":"缺链接","nobarcode":"缺69码","noprice":"缺售价/代发价","nocat":"缺品类","nomodel":"缺型号","onsale":"在架（没填也算在架）","offdown":"下架","outstock":"无货","off":"下架/无货","tmall":"天猫链接","taobao":"淘宝链接","suning":"苏宁链接","otherplat":"其他平台链接（非京东/天猫/淘宝/苏宁）"};
+var QUICK_LABELS={"":"全部","listable":"有链接且在架","keymiss":"缺关键字段（缺链接/69码/代发价）","nolink":"缺链接","nobarcode":"缺69码","noprice":"缺售价/代发价","nocat":"缺品类","nomodel":"缺型号","onsale":"在架（没填也算在架）","offdown":"下架","outstock":"无货","off":"下架/无货","jd":"京东链接","tmall":"天猫链接","taobao":"淘宝链接","suning":"苏宁链接","otherplat":"其他平台链接（非京东/天猫/淘宝/苏宁）"};
 function linkStatusTags(p){
   var out="";
   if(isDown(p))out+='<span class="tag warn">下架</span>';
@@ -705,6 +706,7 @@ var COUNT_DEFS=[
  ["onsale",ONSALE_Q],
  ["offdown",ilikeQ("link_status","下架")],
  ["outstock","&or=(link_status.ilike."+encodeURIComponent("*无货*")+",link_status.ilike."+encodeURIComponent("*售罄*")+",link_status.ilike."+encodeURIComponent("*缺货*")+")"],
+ ["jd",platUrlQ("jd")],
  ["tmall",platUrlQ("tmall")],
  ["taobao",platUrlQ("taobao")],
  ["suning",platUrlQ("suning")],
@@ -923,6 +925,7 @@ function loadLibrary(_retryNoComment){
   else if(quickFilter==="onsale")url+=ONSALE_Q;
   else if(quickFilter==="offdown")url+="&link_status=ilike."+encodeURIComponent("*下架*");
   else if(quickFilter==="outstock")url+="&or=(link_status.ilike.*无货*,link_status.ilike.*售罄*,link_status.ilike.*缺货*)";
+  else if(quickFilter==="jd")url+=platUrlQ("jd");
   else if(quickFilter==="tmall")url+=platUrlQ("tmall");
   else if(quickFilter==="taobao")url+=platUrlQ("taobao");
   else if(quickFilter==="suning")url+=platUrlQ("suning");
@@ -1867,6 +1870,7 @@ function libExportFilterSuffix(){
   else if(quickFilter==="onsale")url+=ONSALE_Q;
   else if(quickFilter==="offdown")url+="&link_status=ilike."+encodeURIComponent("*下架*");
   else if(quickFilter==="outstock")url+="&or=(link_status.ilike.*无货*,link_status.ilike.*售罄*,link_status.ilike.*缺货*)";
+  else if(quickFilter==="jd")url+=platUrlQ("jd");
   else if(quickFilter==="tmall")url+=platUrlQ("tmall");
   else if(quickFilter==="taobao")url+=platUrlQ("taobao");
   else if(quickFilter==="suning")url+=platUrlQ("suning");
