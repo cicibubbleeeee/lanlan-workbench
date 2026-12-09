@@ -597,17 +597,20 @@ function login(){
 }
 
 /* ---------- 商品字段与状态口径 ---------- */
-var FIELDS=[["source_seq","表格序号"],["brand","品牌"],["name","产品名称"],["model","型号规格"],["unit","单位"],["category","品类"],["daifa_price","代发价"],["jicai_price","集采价"],["barcode","69码"],["product_url","产品链接"],["image_url","主图"],["image_urls","主图（多张）"],["shop_type","店铺类型"],["shop_followers","店铺关注度"],["link_price","链接价格"],["comment_count","评论数"],["link_comment","链接评论"],["link_status","链接状态"],["box_spec","箱规"],["gross_weight","毛重"],["size","产品尺寸"],["params","其他参数"],["cost_jicai","进价含税集采"],["cost_daifa","进价含税一件代发"],["feishu_no","飞书序号"],["remark","备注"],["listing_status","上架状态"]];
-var SELECT_FIELDS="id,source_seq,brand,name,model,unit,category,daifa_price,jicai_price,barcode,product_url,image_url,image_urls,shop_type,shop_followers,link_price,comment_count,link_comment,link_status,box_spec,gross_weight,size,params,cost_jicai,cost_daifa,feishu_no,remark,listing_status,active";
+var FIELDS=[["source_seq","表格序号"],["brand","品牌"],["name","产品名称"],["model","型号规格"],["unit","单位"],["category","品类"],["daifa_price","代发价"],["jicai_price","集采价"],["barcode","69码"],["product_url","产品链接"],["image_url","主图"],["image_urls","主图（多张）"],["shop_type","店铺类型"],["shop_followers","店铺关注度"],["link_price","链接价格"],["link_comment","链接评论（评论数）"],["link_status","链接状态"],["box_spec","箱规"],["gross_weight","毛重"],["size","产品尺寸"],["params","其他参数"],["cost_jicai","进价含税集采"],["cost_daifa","进价含税一件代发"],["feishu_no","飞书序号"],["remark","备注"],["listing_status","上架状态"],["jd_sku","京东商品编号"],["shop_id","店铺编号"],["shop_url","店铺链接"],["is_jd_self","是否京东自营"],["is_jd_express","是否京东物流"],["shop_rating","店铺评分"],["origin","产地"],["color_spec","颜色规格"],["category_id","类目编号"],["service_tags","服务标签"]];
+var SELECT_FIELDS="id,source_seq,brand,name,model,unit,category,daifa_price,jicai_price,barcode,product_url,image_url,image_urls,shop_type,shop_followers,link_price,comment_count,link_comment,link_status,box_spec,gross_weight,size,params,cost_jicai,cost_daifa,feishu_no,remark,listing_status,jd_sku,shop_id,shop_url,is_jd_self,is_jd_express,shop_rating,origin,color_spec,category_id,service_tags,active";
+function mergedCommentValue(p){if(!p)return "";var v=p.link_comment;if(v!==null&&v!==undefined&&String(v).trim()!=="")return v;var c=p.comment_count;if(c!==null&&c!==undefined&&String(c).trim()!=="")return c;return ""}
+function isBoolField(k){return k==="is_jd_self"||k==="is_jd_express"}
+function formatDisplayValue(k,v){if(v===null||v===undefined||v==="")return v;if(typeof v==="boolean")return v?"是":"否";if(isBoolField(k)&&(v==="true"||v==="false"||v===1||v===0||v==="1"||v==="0"))return (v===true||v==="true"||v===1||v==="1")?"是":"否";if(v==="true")return "是";if(v==="false")return "否";return v}
 /* 英文字段名 → 中文名对照：界面上只显示中文，不把英文列名直接给用户看 */
-var FIELD_CN={source_seq:"表格序号",brand:"品牌",name:"产品名称",model:"型号规格",unit:"单位",category:"品类",daifa_price:"代发价",jicai_price:"集采价",barcode:"69码",product_url:"产品链接",shop_type:"店铺类型",shop_followers:"店铺关注度",link_price:"链接价格",comment_count:"评论数",link_comment:"链接评论",link_status:"链接状态",box_spec:"箱规",gross_weight:"毛重",size:"产品尺寸",params:"其他参数",cost_jicai:"进价含税集采",cost_daifa:"进价含税一件代发",feishu_no:"飞书序号",remark:"备注",listing_status:"上架状态",shop_name:"店铺名称",shop_rating:"店铺评分",shop_score:"店铺评分",sales_count:"销量",sales:"销量",monthly_sales:"月销量",stock:"库存",inventory:"库存",weight:"重量",net_weight:"净重",volume:"体积",origin:"产地",shelf_life:"保质期",production_date:"生产日期",expiry_date:"到期日期",material:"材质",color:"颜色",specification:"规格",spec:"规格",package_spec:"包装规格",tax_rate:"税率",supplier:"供应商",contact:"联系人",contact_person:"联系人",phone:"联系电话",address:"地址",description:"产品描述",image_url:"主图",image_urls:"主图（多张）",main_image:"主图链接",detail_image:"详情图链接",video_url:"视频链接",price:"价格",market_price:"市场价",retail_price:"零售价",wholesale_price:"批发价",purchase_price:"采购价",discount:"折扣",product_code:"产品编码",sku:"商品编码",spu:"商品编码",category_code:"品类编码",category_name:"品类名称",sale_status:"售卖状态",brand_code:"品牌编码"};
-function cnLabelFor(k){return FIELD_CN[k]||"新字段（请改中文名）"}
-function displayLabelFor(k){var cn=FIELD_CN[k]; if(cn)return cn; try{if(typeof FIELD_LABEL!=="undefined"&&FIELD_LABEL[k]&&FIELD_LABEL[k]!==k)return FIELD_LABEL[k]}catch(e){} return "新字段（请改中文名）"}
+var FIELD_CN={source_seq:"表格序号",brand:"品牌",name:"产品名称",model:"型号规格",unit:"单位",category:"品类",daifa_price:"代发价",jicai_price:"集采价",barcode:"69码",product_url:"产品链接",shop_type:"店铺类型",shop_followers:"店铺关注度",link_price:"链接价格",comment_count:"链接评论（评论数）",link_comment:"链接评论（评论数）",link_status:"链接状态",box_spec:"箱规",gross_weight:"毛重",size:"产品尺寸",params:"其他参数",cost_jicai:"进价含税集采",cost_daifa:"进价含税一件代发",feishu_no:"飞书序号",remark:"备注",listing_status:"上架状态",jd_sku:"京东商品编号",shop_id:"店铺编号",shop_url:"店铺链接",is_jd_self:"是否京东自营",is_jd_express:"是否京东物流",shop_name:"店铺名称",shop_rating:"店铺评分",shop_score:"店铺评分",sales_count:"销量",sales:"销量",monthly_sales:"月销量",stock:"库存",inventory:"库存",weight:"重量",net_weight:"净重",volume:"体积",origin:"产地",color_spec:"颜色规格",category_id:"类目编号",service_tags:"服务标签",shelf_life:"保质期",production_date:"生产日期",expiry_date:"到期日期",material:"材质",color:"颜色",specification:"规格",spec:"规格",package_spec:"包装规格",tax_rate:"税率",supplier:"供应商",contact:"联系人",contact_person:"联系人",phone:"联系电话",address:"地址",description:"产品描述",image_url:"主图",image_urls:"主图（多张）",main_image:"主图链接",detail_image:"详情图链接",video_url:"视频链接",price:"价格",market_price:"市场价",retail_price:"零售价",wholesale_price:"批发价",purchase_price:"采购价",discount:"折扣",product_code:"产品编码",sku:"商品编码",spu:"商品编码",category_code:"品类编码",category_name:"品类名称",sale_status:"售卖状态",brand_code:"品牌编码"};
+function cnLabelFor(k){return FIELD_CN[k]||"其他字段"}
+function displayLabelFor(k){if(k==="comment_count"||k==="link_comment")return "链接评论（评论数）";var cn=FIELD_CN[k]; if(cn)return cn; try{if(typeof FIELD_LABEL!=="undefined"&&FIELD_LABEL[k]&&FIELD_LABEL[k]!==k&&FIELD_LABEL[k].indexOf("请改中文名")<0)return FIELD_LABEL[k]}catch(e){} return "其他字段"}
 var KEY_FIELDS=[["barcode","69码"],["daifa_price","代发价"],["product_url","产品链接"],["model","型号规格"],["category","品类"]];
 /* ---------- 云端字段自动发现：products 多了新字段时，自动补进字段表和自定义可选列，不丢列 ---------- */
-var SYSTEM_KEYS={id:1,active:1,unique_key:1,created_at:1,updated_at:1};
+var SYSTEM_KEYS={id:1,active:1,unique_key:1,created_at:1,updated_at:1,comment_count:1};
 var fieldsDiscovered=false, discoveringFields=false;
-function rebuildSelectFields(){SELECT_FIELDS="id,"+FIELDS.map(function(f){return f[0]}).join(",")+",active"}
+function rebuildSelectFields(){var keys=FIELDS.map(function(f){return f[0]});if(keys.indexOf("link_comment")>=0&&keys.indexOf("comment_count")<0)keys.push("comment_count");SELECT_FIELDS="id,"+keys.join(",")+",active"}
 function discoverCloudFields(){
   if(fieldsDiscovered||discoveringFields)return;
   discoveringFields=true;
@@ -622,11 +625,11 @@ function discoverCloudFields(){
     var added=[];
     Object.keys(row).forEach(function(k){
       if(known[k]||SYSTEM_KEYS[k])return;
-      var type=(typeof row[k]==="number")?"number":"text";
+      var type=(typeof row[k]==="boolean")?"boolean":((typeof row[k]==="number")?"number":"text");
       var label=cnLabelFor(k);
       if(!FIELD_CN[k]){
         var same=FIELDS.filter(function(f){return f[1]===label}).length;
-        if(same)label="新字段"+(same+1)+"（请改中文名）";
+        if(same)label="其他字段"+(same+1);
       }
       FIELDS.push([k,label]);
       FIELD_LABEL[k]=label; FIELD_TYPE[k]=type;
@@ -930,8 +933,9 @@ function productItem(p){
   /* 卡片上的字段顺序跟原表格的列序一致：品牌 型号 单位 品类 / 69码 店铺 评论数 链接状态 飞书序号，方便对着表格核对 */
   var line2="";
   if(p.shop_type)line2+='　店铺：'+esc(displayShopType(p));
-  if(p.comment_count!==null&&p.comment_count!==undefined&&p.comment_count!=="")line2+='　评论数：'+esc(p.comment_count);
-  else if(commentColMissing)line2+='　评论数：云端还没有这一列';
+  var _cv=mergedCommentValue(p);
+  if(_cv!=="")line2+='　链接评论（评论数）：'+esc(formatDisplayValue("link_comment",_cv));
+  else if(commentColMissing&&missingCols["link_comment"])line2+='　链接评论（评论数）：云端还没有这一列';
   var thumb=mainImageOf(p);
   return '<div class="item'+(thumb?" has-thumb":"")+'">'
   +(thumb?'<img class="thumb" src="'+esc(thumb)+'" alt="主图" loading="lazy" decoding="async" onclick="openDetail('+p.id+')" onerror="this.style.display=\'none\'">':"")
@@ -1132,8 +1136,14 @@ function renderDetailKv(){
       inner='<span class="fv" onclick="inlineEditDetail(\'link_status\')">'+esc(effectiveLinkStatus(p))+'</span>';
     }else if(k==="shop_type"){
       inner='<span class="fv'+(empty?" empty":"")+'" onclick="inlineEditDetail(\'shop_type\')">'+(empty?"未填，点这里填":esc(displayShopType(p)))+'</span>';
+    }else if(k==="link_comment"){
+      var cv=mergedCommentValue(p); var cempty=(cv===""||cv===null||cv===undefined);
+      inner='<span class="fv'+(cempty?" empty":"")+'" onclick="inlineEditDetail(\'link_comment\')">'+(cempty?"未填，点这里填":esc(formatDisplayValue(k,cv)))+'</span>';
+    }else if(k==="shop_url"&&!empty){
+      var surl=fixUrl(v);
+      inner=(surl?'<a href="'+esc(surl)+'" target="_blank" rel="noopener">'+esc(v)+'</a>':'<span>'+esc(formatDisplayValue(k,v))+'</span>')+' <button type="button" class="more-btn" style="min-height:32px;padding:2px 6px" onclick="inlineEditDetail(\'shop_url\')">改店铺链接</button>';
     }else{
-      inner='<span class="fv'+(empty?" empty":"")+'" onclick="inlineEditDetail(\''+k+'\')">'+(empty?"未填，点这里填":esc(v))+'</span>';
+      inner='<span class="fv'+(empty?" empty":"")+'" onclick="inlineEditDetail(\''+k+'\')">'+(empty?"未填，点这里填":esc(formatDisplayValue(k,v)))+'</span>';
     }
     return "<dt>"+f[1]+"</dt><dd id=\"dv-"+k+"\">"+inner+"</dd>";
   }).join("");
@@ -1219,8 +1229,9 @@ function openDetailById(id){
 }
 var EDIT_FIELDS=[
  ["name","产品名称","text"],["brand","品牌","text"],["model","型号规格","text"],["category","品类","text"],["unit","单位","text"],["barcode","69码","text"],
- ["daifa_price","代发价","number"],["jicai_price","集采价","number"],["link_price","链接价格","number"],["comment_count","评论数","number"],["link_comment","链接评论","textarea"],["link_status","链接状态","text"],["product_url","产品链接","url"],["image_url","主图","url"],["image_urls","主图（多张）","textarea"],["shop_type","店铺类型","text"],
- ["box_spec","箱规","text"],["gross_weight","毛重","text"],["size","产品尺寸","text"],["params","其他参数","textarea"],["cost_jicai","进价含税集采","number"],["cost_daifa","进价含税一件代发","number"],["feishu_no","飞书序号","text"],["source_seq","表格序号","text"],["shop_followers","店铺关注度","text"],["listing_status","上架状态","text"],["remark","备注","textarea"]
+ ["daifa_price","代发价","number"],["jicai_price","集采价","number"],["link_price","链接价格","number"],["link_comment","链接评论（评论数）","textarea"],["comment_count","链接评论（评论数）","number"],["link_status","链接状态","text"],["product_url","产品链接","url"],["image_url","主图","url"],["image_urls","主图（多张）","textarea"],["shop_type","店铺类型","text"],
+ ["box_spec","箱规","text"],["gross_weight","毛重","text"],["size","产品尺寸","text"],["params","其他参数","textarea"],["cost_jicai","进价含税集采","number"],["cost_daifa","进价含税一件代发","number"],["feishu_no","飞书序号","text"],["source_seq","表格序号","text"],["shop_followers","店铺关注度","text"],["listing_status","上架状态","text"],["remark","备注","textarea"],
+ ["jd_sku","京东商品编号","text"],["shop_id","店铺编号","text"],["shop_url","店铺链接","url"],["is_jd_self","是否京东自营","boolean"],["is_jd_express","是否京东物流","boolean"],["shop_rating","店铺评分","text"],["origin","产地","text"],["color_spec","颜色规格","text"],["category_id","类目编号","text"],["service_tags","服务标签","textarea"]
 ];
 var FIELD_LABEL={}, FIELD_TYPE={};
 EDIT_FIELDS.forEach(function(f){FIELD_LABEL[f[0]]=f[1];FIELD_TYPE[f[0]]=f[2]});
@@ -1286,7 +1297,13 @@ function commitField(pid,key,raw,opts){
   opts=opts||{};
   var type=FIELD_TYPE[key]||"text";
   var val;
-  if(type==="number"){
+  if(type==="boolean"||isBoolField(key)){
+    var br=String(raw).trim();
+    if(br==="")val=null;
+    else if(br==="是"||br==="true"||br==="1"||br==="yes"||br==="Yes")val=true;
+    else if(br==="否"||br==="false"||br==="0"||br==="no"||br==="No")val=false;
+    else{toast("「"+displayLabelFor(key)+"」请填「是」或「否」，没保存。"); refreshLists(); if(currentDetail&&currentDetail.id===pid)renderDetailKv(); return}
+  }else if(type==="number"){
     raw=String(raw).trim();
     if(raw==="")val=null;
     else{val=Number(raw); if(isNaN(val)){toast("「"+(FIELD_LABEL[key]&&FIELD_LABEL[key]!==key?FIELD_LABEL[key]:displayLabelFor(key))+"」要填数字，没保存。"); refreshLists(); if(currentDetail&&currentDetail.id===pid)renderDetailKv(); return}}
@@ -1310,7 +1327,7 @@ function commitField(pid,key,raw,opts){
     if(key==="brand"||key==="category")facetsDone=false;
     scheduleStats();
     if(opts.skipUndo)toast("已保存："+(FIELD_LABEL[key]&&FIELD_LABEL[key]!==key?FIELD_LABEL[key]:displayLabelFor(key)));
-    else showUndo("已保存："+(FIELD_LABEL[key]&&FIELD_LABEL[key]!==key?FIELD_LABEL[key]:displayLabelFor(key))+" → "+(val===null?"（清空）":val),{type:"product",pid:pid,key:key,oldValue:old});
+    else showUndo("已保存："+(FIELD_LABEL[key]&&FIELD_LABEL[key]!==key?FIELD_LABEL[key]:displayLabelFor(key))+" → "+(val===null?"（清空）":formatDisplayValue(key,val)),{type:"product",pid:pid,key:key,oldValue:old});
   }).catch(function(e){
     toast("保存失败，没存进去："+(e&&e.message?e.message:e));
     refreshLists();
@@ -1326,10 +1343,15 @@ function inlineEditDetail(key){
   }
   var dd=$("dv-"+key); if(!dd||dd.querySelector("input,textarea"))return;
   var type=FIELD_TYPE[key]||"text";
-  var cur=currentDetail[key]==null?"":String(currentDetail[key]);
+  var cur;
+  if(key==="link_comment"){var mv=mergedCommentValue(currentDetail); cur=mv===""?"":String(mv)}
+  else if(type==="boolean"||isBoolField(key)){var bv=currentDetail[key]; cur=(bv===null||bv===undefined||bv==="")?"":String(formatDisplayValue(key,bv))}
+  else cur=currentDetail[key]==null?"":String(currentDetail[key]);
   var done=false;
   if(type==="textarea"){
     dd.innerHTML='<span class="fv-edit"><textarea rows="3" id="fv-input">'+esc(cur)+'</textarea><div class="fv-hint">改完点别处就自动保存；按 Esc 取消。</div></span>';
+  }else if(type==="boolean"||isBoolField(key)){
+    dd.innerHTML='<span class="fv-edit"><input id="fv-input" type="text" value="'+esc(cur)+'"><div class="fv-hint">填「是」或「否」；改完点别处或按回车就自动保存；按 Esc 取消。</div></span>';
   }else{
     dd.innerHTML='<span class="fv-edit"><input id="fv-input" type="'+(type==="number"?"number":"text")+'" '+(type==="number"?'step="0.01" min="0"':"")+' value="'+esc(cur)+'"><div class="fv-hint">改完点别处或按回车就自动保存；按 Esc 取消。</div></span>';
   }
@@ -1803,12 +1825,15 @@ function normalizeCustomCols(arr){
       out.push({id:"seq",type:"seq",key:"",label:String(c.label==null||String(c.label).trim()===""?"序号":c.label),enabled:c.enabled!==false,fixedValue:""});
     }else if(c.type==="fixed"){
       out.push({id:String(c.id||("x"+Math.random().toString(36).slice(2,9))),type:"fixed",key:"",label:String(c.label==null?"固定列":c.label),enabled:c.enabled!==false,fixedValue:String(c.fixedValue==null?"":c.fixedValue)});
-    }else if(c.key&&fieldKeys[c.key]&&!seen[c.key]){
-      seen[c.key]=1;
+    }else if(c.key){
+      var nk=(c.key==="comment_count")?"link_comment":c.key;
+      if(!fieldKeys[nk]||seen[nk])return;
+      seen[nk]=1;
       var savedLabel=(c.label==null?"":String(c.label));
-      /* 已保存的表头如果还是英文列名（如 shop_followers），自动改成中文名 */
-      if(!savedLabel.trim()||savedLabel.trim()===c.key)savedLabel=FIELD_CN[c.key]||fieldKeys[c.key];
-      out.push({id:"f:"+c.key,type:"field",key:c.key,label:savedLabel,enabled:c.enabled!==false,fixedValue:""});
+      /* 已保存的表头如果还是英文列名或旧的占位名，自动改成中文名；评论数/链接评论统一成合并名 */
+      if(!savedLabel.trim()||savedLabel.trim()===c.key||savedLabel.trim()===nk||savedLabel.indexOf("请改中文名")>=0)savedLabel=FIELD_CN[nk]||fieldKeys[nk];
+      if(nk==="link_comment"&&(savedLabel==="评论数"||savedLabel==="链接评论"))savedLabel="链接评论（评论数）";
+      out.push({id:"f:"+nk,type:"field",key:nk,label:savedLabel,enabled:c.enabled!==false,fixedValue:""});
     }
   });
   FIELDS.forEach(function(f){
@@ -1922,7 +1947,7 @@ function saveCustomCloud(){
 }
 function saveCustomSettings(silent){
   if(!customCols)return;
-  customCols.forEach(function(c){if(c.type==="seq"&&!String(c.label||"").trim())c.label="序号"; if(c.type==="field"&&(!String(c.label||"").trim()||String(c.label).trim()===c.key)){var f=FIELDS.filter(function(x){return x[0]===c.key})[0]; c.label=f?f[1]:cnLabelFor(c.key)}});
+  customCols.forEach(function(c){if(c.type==="seq"&&!String(c.label||"").trim())c.label="序号"; if(c.type==="field"&&(c.key==="comment_count")){c.key="link_comment";c.id="f:link_comment"} if(c.type==="field"&&(!String(c.label||"").trim()||String(c.label).trim()===c.key||String(c.label).indexOf("请改中文名")>=0)){var f=FIELDS.filter(function(x){return x[0]===c.key})[0]; c.label=f?f[1]:cnLabelFor(c.key)} if(c.type==="field"&&c.key==="link_comment"&&(c.label==="评论数"||c.label==="链接评论"))c.label="链接评论（评论数）"});
   customUpdatedAt=new Date().toISOString();
   persistCustomLocal();
   saveCustomCloud();
@@ -2029,7 +2054,7 @@ function fetchAllLibForExport(){
   }
   return step();
 }
-function enabledCustomCols(){return (customCols||[]).filter(function(c){return c.enabled})}
+function enabledCustomCols(){var seenC={};return (customCols||[]).filter(function(c){if(!c.enabled)return false;if(c.type==="field"){var nk=(c.key==="comment_count")?"link_comment":c.key;if(seenC[nk])return false;seenC[nk]=1;c.key=nk;if(nk==="link_comment")c.label="链接评论（评论数）"}return true})}
 function prepareExport(){
   if(!customCols)initCustom();
   var cols=enabledCustomCols();
@@ -2069,8 +2094,8 @@ function showExportPreview(rows,label){
     if(c.type!=="field")return;
     if(c.key==="link_status")return;
     var n=0;
-    rows.forEach(function(p){var v=p[c.key]; if(v===null||v===undefined||v==="")n++});
-    if(n>0)missLines.push({label:String((c.label&&String(c.label).trim()!==c.key)?c.label:displayLabelFor(c.key)),n:n});
+    rows.forEach(function(p){var v=(c.key==="link_comment"||c.key==="comment_count")?mergedCommentValue(p):p[c.key]; if(v===null||v===undefined||v==="")n++});
+    if(n>0)missLines.push({label:String((c.label&&String(c.label).trim()!==c.key&&String(c.label).indexOf("请改中文名")<0)?c.label:displayLabelFor(c.key)),n:n});
   });
   var html='<div style="border-top:1px solid var(--line);padding-top:12px">'
     +'<p style="margin:0 0 6px"><b>导出范围：</b>'+esc(label)+'</p>'
@@ -2169,14 +2194,17 @@ function showExportDone(fname,count){
 function doExport(){
   if(!pendingExport)return;
   var rows=pendingExport.rows, cols=enabledCustomCols();
-  var headers=cols.map(function(c){var lb=String(c.label||"").trim(); if(lb&&lb!==c.key)return lb; return c.type==="seq"?"序号":(c.type==="field"?displayLabelFor(c.key):"固定列")});
+  var headers=cols.map(function(c){var lb=String(c.label||"").trim(); if(lb&&lb!==c.key&&lb.indexOf("请改中文名")<0){if(c.key==="link_comment"||c.key==="comment_count")return "链接评论（评论数）"; return lb} return c.type==="seq"?"序号":(c.type==="field"?displayLabelFor(c.key):"固定列")});
   var aoa=[headers];
   rows.forEach(function(p,rowIdx){
     aoa.push(cols.map(function(c){
       if(c.type==="seq")return rowIdx+1;
       if(c.type==="fixed")return c.fixedValue||"";
-      var v=p[c.key];
+      var v;
+      if(c.key==="link_comment"||c.key==="comment_count")v=mergedCommentValue(p);
+      else v=p[c.key];
       if(c.key==="link_status")v=effectiveLinkStatus(p);
+      v=formatDisplayValue(c.key,v);
       return (v===null||v===undefined)?"":v;
     }));
   });
