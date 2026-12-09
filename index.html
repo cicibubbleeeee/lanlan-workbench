@@ -243,8 +243,14 @@ button.danger{background:var(--card);color:var(--red);border-color:var(--red)}
 .gal-main img{width:100%;max-height:420px;object-fit:contain;background:var(--field-bg);cursor:zoom-in;-webkit-touch-callout:default}
 .gal-strip{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
 .gal-strip::-webkit-scrollbar{display:none}
-.gal-strip img{width:56px;height:56px;object-fit:cover;border-radius:9px;flex:0 0 auto;cursor:pointer;border:2px solid transparent;background:var(--field-bg)}
-.gal-strip img.on{border-color:var(--blue)}
+.gal-thumb{position:relative;flex:0 0 auto;width:56px;height:56px}
+.gal-thumb img{width:56px;height:56px;object-fit:cover;border-radius:9px;cursor:pointer;border:2px solid transparent;background:var(--field-bg);display:block}
+.gal-thumb img.on{border-color:var(--blue)}
+.gal-thumb.picked img{border-color:var(--blue)}
+.gal-check{position:absolute;top:2px;right:2px;width:24px;height:24px;margin:0;accent-color:var(--blue);cursor:pointer;background:#fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.gal-selrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.gal-selrow button{flex:0 0 auto;min-height:36px;padding:4px 14px;font-size:14px}
+.gal-selcount{color:var(--muted);font-size:13px}
 .gal-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .gal-btns>*{flex:1;text-align:center}
 .gal-saveall{margin-top:10px}
@@ -1040,26 +1046,31 @@ function renderDetailTags(){
     +linkSourceTag(p)
     +(miss.length?miss.map(function(m){return '<button type="button" class="tagbtn" onclick="inlineEditDetail(\''+m.key+'\')">缺'+m.label+'，点这里补</button>'}).join(""):'<span class="tag okt">字段齐全</span>');
 }
-/* ---------- 详情主图图集：点小图/左右滑切换，点大图看原图，长按可存相册 ---------- */
-var detailImages=[], detailImgIdx=0;
+/* ---------- 详情主图图集：点小图/左右滑切换，点大图看原图，长按可存相册；小图右上角勾选框可多选，只存选中的原图 ---------- */
+var detailImages=[], detailImgIdx=0, detailPicked={};
 function renderDetailGallery(){
   var box=$("detailGallery"); if(!box)return;
   var p=currentDetail;
   detailImages=p?parseImageUrls(p):[];
   detailImgIdx=0;
+  detailPicked={};
   if(!detailImages.length){box.innerHTML="";return}
   var cur=detailImages[0];
-  var html='<p class="gal-label">主图'+(detailImages.length>1?("（共 "+detailImages.length+" 张，点小图或左右滑切换）"):"")+'</p>'
+  var html='<p class="gal-label">主图'+(detailImages.length>1?("（共 "+detailImages.length+" 张，点小图或左右滑切换；勾右上角小框可以多选）"):"")+'</p>'
     +'<div class="gal-main" id="galMain"><img id="galMainImg" src="'+esc(cur)+'" alt="主图" decoding="async"></div>';
   if(detailImages.length>1){
     html+='<div class="gal-strip">'+detailImages.map(function(u,i){
-      return '<img src="'+esc(u)+'" alt="主图 '+(i+1)+'" loading="lazy" decoding="async" data-gal-thumb="'+i+'"'+(i===0?' class="on"':"")+' onerror="this.style.display=\'none\'">';
-    }).join("")+'</div>';
+      return '<span class="gal-thumb" data-gal-wrap="'+i+'"><img src="'+esc(u)+'" alt="主图 '+(i+1)+'" loading="lazy" decoding="async" data-gal-thumb="'+i+'"'+(i===0?' class="on"':"")+' onerror="this.parentNode.style.display=\'none\'">'
+        +'<input type="checkbox" class="gal-check" data-gal-check="'+i+'" aria-label="选中第 '+(i+1)+' 张主图"></span>';
+    }).join("")+'</div>'
+    +'<div class="gal-selrow"><button type="button" class="ghost" id="galSelAll">全选</button><button type="button" class="ghost" id="galSelNone">清空</button><span class="gal-selcount" id="galSelCount">已选 0 张</span></div>';
   }
   html+='<div class="gal-btns"><button type="button" class="ghost" id="galView">查看大图</button>'
     +'<a class="btnlink" id="galSave" href="'+esc(cur)+'" target="_blank" rel="noopener">保存图片</a></div>'
+    +(detailImages.length>1?'<div class="gal-saveall"><button type="button" id="galSaveSel" disabled>保存选中主图到相册（0 张）</button></div>':"")
     +'<div class="gal-saveall"><button type="button" id="galSaveAll">保存全部主图到相册（'+detailImages.length+' 张）</button></div>'
-    +'<p class="gal-hint">存全部主图到相册：点「保存全部主图到相册」，等它准备好会弹出手机的菜单，选「存储图像」，全部主图原图就一次存进相册了（不是存到文件里）。只存一张：点「保存图片」打开原图，长按图片选「存储图像」；在这张图上长按也可以直接存。</p>';
+    +'<p class="gal-hint">存图到相册：点「保存全部主图到相册」存全部；或者先勾上要的图，再点「保存选中主图到相册」，只存勾中的。点按钮后等它准备好，会弹出手机的菜单，选「存储图像」，原图就存进相册了（不是存到文件里）。只存一张：点「保存图片」打开原图，长按图片选「存储图像」；在这张图上长按也可以直接存。</p>'
+    +'<p class="gal-hint">选图提醒：上架的图片不能有京东等平台的水印，也不能有「联系客服」这类字样，别让客户看出图是从哪个平台来的；优先选简单干净的图。</p>';
   box.innerHTML=html;
   var mainImg=$("galMainImg");
   mainImg.onerror=function(){box.innerHTML=""};
@@ -1067,8 +1078,27 @@ function renderDetailGallery(){
   Array.prototype.forEach.call(box.querySelectorAll("[data-gal-thumb]"),function(t){
     t.onclick=function(){setDetailImage(Number(t.getAttribute("data-gal-thumb")))};
   });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-gal-check]"),function(c){
+    c.addEventListener("click",function(e){e.stopPropagation()});
+    c.addEventListener("change",function(){
+      var i=Number(c.getAttribute("data-gal-check"));
+      if(c.checked)detailPicked[i]=true; else delete detailPicked[i];
+      updateGalSelUI();
+    });
+  });
   $("galView").onclick=function(){openImageViewer(detailImgIdx)};
   $("galSaveAll").onclick=function(){saveAllMainImages(this)};
+  if(detailImages.length>1){
+    $("galSelAll").onclick=function(){
+      detailImages.forEach(function(u,i){detailPicked[i]=true});
+      syncGalChecks(); updateGalSelUI();
+    };
+    $("galSelNone").onclick=function(){
+      detailPicked={};
+      syncGalChecks(); updateGalSelUI();
+    };
+    $("galSaveSel").onclick=function(){saveSelectedMainImages(this)};
+  }
   var sx=null;
   var gm=$("galMain");
   gm.addEventListener("touchstart",function(e){sx=e.touches&&e.touches[0]?e.touches[0].clientX:null},{passive:true});
@@ -1091,12 +1121,40 @@ function setDetailImage(i){
     t.classList.toggle("on",Number(t.getAttribute("data-gal-thumb"))===detailImgIdx);
   });
 }
-/* 保存全部主图到相册：把全部主图原图（image_url + image_urls 全部）fetch 下来转成图片文件，
+/* 多选：勾选状态同步 + 「保存选中」按钮文案/可用状态 */
+function syncGalChecks(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-gal-check]"),function(c){
+    c.checked=!!detailPicked[Number(c.getAttribute("data-gal-check"))];
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-gal-wrap]"),function(w){
+    w.classList.toggle("picked",!!detailPicked[Number(w.getAttribute("data-gal-wrap"))]);
+  });
+}
+function pickedDetailUrls(){
+  return detailImages.filter(function(u,i){return !!detailPicked[i]});
+}
+function updateGalSelUI(){
+  syncGalChecks();
+  var n=pickedDetailUrls().length;
+  var cnt=$("galSelCount"); if(cnt)cnt.textContent="已选 "+n+" 张";
+  var btn=$("galSaveSel");
+  if(btn){btn.disabled=n===0; btn.textContent="保存选中主图到相册（"+n+" 张）"}
+}
+function saveSelectedMainImages(btn){
+  var urls=pickedDetailUrls();
+  if(!urls.length){toast("先勾上要保存的主图，再点这个按钮。");return}
+  saveImagesToAlbum(btn,urls);
+}
+function saveAllMainImages(btn){
+  if(!detailImages.length)return;
+  saveImagesToAlbum(btn,detailImages.slice());
+}
+/* 保存主图原图到相册：把给定的原图 fetch 下来转成图片文件，
    优先走系统分享菜单 navigator.share({files})——iPhone 上选「存储图像」一次全部存进相册；
    不支持分享文件时才逐张下载；fetch 失败时打开原图链接让用户长按保存，并如实提示 */
 var savingAllImages=false;
-function saveAllMainImages(btn){
-  if(savingAllImages||!detailImages.length)return;
+function saveImagesToAlbum(btn,urls){
+  if(savingAllImages||!urls.length)return;
   savingAllImages=true;
   var origText=btn.textContent;
   btn.disabled=true;
@@ -1107,7 +1165,6 @@ function saveAllMainImages(btn){
     btn.textContent=origText;
     if(msg)toast(msg);
   }
-  var urls=detailImages.slice();
   var jobs=urls.map(function(u,i){
     return fetch(u).then(function(r){
       if(!r.ok)throw new Error("http "+r.status);
